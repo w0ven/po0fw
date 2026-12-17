@@ -142,7 +142,8 @@ printf 'POST https://43.142.1.200/api/firewall/pgnfw_fo1/add\nPOST https://124.2
 
 # 2c. 显式 PO0FW_API 只使用该端点
 reset_state
-PO0FW_API="https://192.0.2.10/api/firewall" run_po0fw 'pgnfw_custom' >/dev/null
+# 放进命令替换：bash 3.2 的 POSIX 模式（macOS /bin/sh）会让函数调用前的赋值在返回后保留
+custom_out=$(PO0FW_API="https://192.0.2.10/api/firewall" run_po0fw 'pgnfw_custom')
 [ "$(cat "$TEST_TMP/state/requests.log")" = "POST https://192.0.2.10/api/firewall/pgnfw_custom/add" ]
 
 # 3. 瞬时裸 400 "Error" 自动重试自愈
