@@ -33,7 +33,8 @@
 
 var INLINE_TOKENS = "";
 
-var API_BASE = "https://124.221.69.228/api/firewall/"; // + <token> + "/add"
+// 主端点在前；每次重试按顺序轮换端点。两个 IP 都须在模块里配 DIRECT 规则，否则会把代理节点 IP 加白
+var API_BASES = ["https://43.142.1.200/api/firewall/", "https://124.221.69.228/api/firewall/"]; // + <token> + "/add"
 var STORE_PREFIX = "po0_fw_";
 var TOKENS_KEY = "po0fw_tokens";
 var HIST_WINDOW_MS = 24 * 3600 * 1000; // 📶 标记的记账窗口
@@ -168,8 +169,14 @@ function isRetryableServerError(r) {
   }
 }
 
-function httpRequest(method, opts, attempt) {
+function httpRequest(method, path, attempt) {
   attempt = attempt || 1;
+  var opts = {
+    url: API_BASES[(attempt - 1) % API_BASES.length] + path,
+    headers: { "Content-Type": "application/json" },
+    body: "",
+  };
+  if (REQUEST_TIMEOUT !== null) opts.timeout = REQUEST_TIMEOUT;
   return httpRequestOnce(method, opts).then(function (r) {
     if (!r.error && !isRetryableServerError(r)) return r;
     if (attempt >= HTTP_RETRY) {
@@ -178,7 +185,7 @@ function httpRequest(method, opts, attempt) {
       return r;
     }
     return delay(HTTP_RETRY_DELAY_MS * attempt).then(function () {
-      return httpRequest(method, opts, attempt + 1);
+      return httpRequest(method, path, attempt + 1);
     });
   });
 }
@@ -302,18 +309,12 @@ function readHistory(key) {
 
 function apiCall(token, slot) {
   // token 走 URL 路径，命中 /add 即把当前出口 IP 加白；带 slot 则钉固定槽位
-  var url = API_BASE + encodeURIComponent(token) + "/add";
+  var path = encodeURIComponent(token) + "/add";
   if (slot !== null && slot !== undefined && slot !== "") {
-    url += "?slot=" + encodeURIComponent(slot);
+    path += "?slot=" + encodeURIComponent(slot);
   }
-  var opts = {
-    url: url,
-    headers: { "Content-Type": "application/json" },
-    body: "",
-  };
-  if (REQUEST_TIMEOUT !== null) opts.timeout = REQUEST_TIMEOUT;
 
-  return httpRequest("POST", opts).then(function (r) {
+  return httpRequest("POST", path).then(function (r) {
     if (r.error) return { error: r.error };
     var data = null;
     try {

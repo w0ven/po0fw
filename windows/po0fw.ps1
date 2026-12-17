@@ -45,14 +45,16 @@ function Test-SameC24 {
     return ($pa.Count -eq 4 -and $pb.Count -eq 4 -and $pa[0] -eq $pb[0] -and $pa[1] -eq $pb[1] -and $pa[2] -eq $pb[2])
 }
 
+# 按尝试次数在主/备端点之间轮换；成功的端点会继续用于后续 token
 function Invoke-Po0fwApi {
     param(
         [Parameter(Mandatory = $true)][string]$Method,
-        [Parameter(Mandatory = $true)][string]$Uri,
+        [Parameter(Mandatory = $true)][string]$Path,
         [int]$MaxAttempts = 3
     )
 
     for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        $Uri = $script:ApiBases[$script:ApiBaseIdx] + $Path
         $statusCode = 0
         $bodyText = ""
         $netErr = $null
@@ -117,6 +119,8 @@ function Invoke-Po0fwApi {
             }
         }
 
+        $script:ApiBaseIdx = ($script:ApiBaseIdx + 1) % $script:ApiBases.Count
+
         if ($attempt -ge $MaxAttempts) {
             $errMsg = if ($netErr) { "${netErr}（已重试 $MaxAttempts 次）" } else { $null }
             return [PSCustomObject]@{
@@ -132,10 +136,12 @@ function Invoke-Po0fwApi {
     }
 }
 
-if (-not $ApiBase) {
-    $ApiBase = "https://124.221.69.228/api/firewall"
+if ($ApiBase) {
+    $script:ApiBases = @($ApiBase.TrimEnd('/'))
+} else {
+    $script:ApiBases = @("https://43.142.1.200/api/firewall", "https://124.221.69.228/api/firewall")
 }
-$ApiBase = $ApiBase.TrimEnd('/')
+$script:ApiBaseIdx = 0
 
 $confPath = Join-Path $env:ProgramData "po0fw\po0fw.conf"
 if (-not $Tokens -and (Test-Path -LiteralPath $confPath)) {
@@ -188,11 +194,11 @@ foreach ($rawEntry in $rawEntries) {
 
     if ($Status) {
         # 只读端点：GET <base>/<token>（不带 /add）。
-        $r = Invoke-Po0fwApi -Method "GET" -Uri "$ApiBase/$tok"
+        $r = Invoke-Po0fwApi -Method "GET" -Path "/$tok"
     } else {
-        $url = "$ApiBase/$tok/add"
-        if ($null -ne $slot -and $slot -ne "") { $url += "?slot=$slot" }
-        $r = Invoke-Po0fwApi -Method "POST" -Uri $url
+        $reqPath = "/$tok/add"
+        if ($null -ne $slot -and $slot -ne "") { $reqPath += "?slot=$slot" }
+        $r = Invoke-Po0fwApi -Method "POST" -Path $reqPath
     }
 
     $verb = if ($Status) { "查询失败" } else { "请求失败" }

@@ -13,8 +13,9 @@
 #   /etc/po0fw.conf 或 ~/.config/po0fw/po0fw.conf
 #   内容示例: PO0FW_TOKENS="pgnfw_xxx,pgnfw_yyy@0"
 #
-# API 说明: 使用 po0 官方 IP 直连端点（Let's Encrypt IP 证书）。
-#   POST https://124.221.69.228/api/firewall/<token>/add[?slot=N]
+# API 说明: 使用 po0 官方 IP 直连端点（Let's Encrypt IP 证书），主端点不可用时自动切换备用端点。
+#   POST https://<官方IP>/api/firewall/<token>/add[?slot=N]
+#   设置 PO0FW_API 可固定使用单一端点（不再切换）。
 # 服务端按来源 IP 自动识别出口 /24 网段并幂等加白（重复不占坑、不推进淘汰），
 # 因此本脚本无需自行探测出口 IP，也无需给任何域名配置代理直连分流。
 
@@ -227,7 +228,7 @@ if [ -z "$TOKENS" ] || [ -z "$API_BASE" ]; then
   [ -z "$TOKENS" ] && TOKENS="$CONF_TOKENS"
   [ -z "$API_BASE" ] && API_BASE="$CONF_API"
 fi
-API_BASE="${API_BASE:-https://124.221.69.228/api/firewall}"
+API_BASES="${API_BASE:-https://43.142.1.200/api/firewall https://124.221.69.228/api/firewall}"
 
 if [ -z "$TOKENS" ]; then
   printf 'po0fw: 未配置 token。请设置 PO0FW_TOKENS 或写入 %s\n' "$CONF" >&2
@@ -355,11 +356,16 @@ HTTP_BODY=""
 HTTP_CODE=""
 HTTP_ERR=""
 HTTP_RETRIES_EXHAUSTED=0
+API_BASE_COUNT=$(printf '%s\n' $API_BASES | grep -c .)
+API_BASE_IDX=1
+
+# 按尝试次数在主/备端点之间轮换；成功的端点会继续用于后续 token
 http_request() {
   method="$1"
-  url="$2"
+  path="$2"
   attempt=1
   while :; do
+    url="$(printf '%s\n' $API_BASES | sed -n "${API_BASE_IDX}p")$path"
     HTTP_BODY=""
     HTTP_CODE=""
     HTTP_ERR=""
@@ -398,6 +404,8 @@ http_request() {
       [ "$rc" -ne 0 ] && HTTP_ERR="$HTTP_BODY"
       return 0
     fi
+
+    API_BASE_IDX=$((API_BASE_IDX % API_BASE_COUNT + 1))
 
     if [ "$attempt" -ge "$HTTP_RETRY" ]; then
       HTTP_RETRIES_EXHAUSTED=1
@@ -467,7 +475,7 @@ for entry in $NORMALIZED_TOKENS; do
     # 只读端点：GET <base>/<token>（不带 /add）。
     # 切勿改回 POST .../add —— 当前 IP 不在白名单时，add 会真的写入并
     # 占掉一个 FIFO 坑位、顶掉最旧记录，status 必须只看不改。
-    http_request "GET" "$API_BASE/$tok"
+    http_request "GET" "/$tok"
     norm=$(normalize_json "$HTTP_BODY")
     retry_note=""
     [ "$HTTP_RETRIES_EXHAUSTED" = "1" ] && retry_note="（已重试 ${HTTP_RETRY} 次）"
@@ -536,9 +544,9 @@ for entry in $NORMALIZED_TOKENS; do
     continue
   fi
 
-  url="$API_BASE/$tok/add"
-  [ -n "$slot" ] && url="$url?slot=$slot"
-  http_request "POST" "$url"
+  req_path="/$tok/add"
+  [ -n "$slot" ] && req_path="$req_path?slot=$slot"
+  http_request "POST" "$req_path"
   norm=$(normalize_json "$HTTP_BODY")
   retry_note=""
   [ "$HTTP_RETRIES_EXHAUSTED" = "1" ] && retry_note="（已重试 ${HTTP_RETRY} 次）"

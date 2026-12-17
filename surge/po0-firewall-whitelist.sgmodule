@@ -8,6 +8,7 @@
 
 [Rule]
 # 加白 API 必须直连，确保 API 看到的是本机真实出口 IP 而不是代理出口
+IP-CIDR,43.142.1.200/32,DIRECT,no-resolve
 IP-CIDR,124.221.69.228/32,DIRECT,no-resolve
 
 [Script]

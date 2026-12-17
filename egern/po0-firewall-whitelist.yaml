@@ -12,6 +12,10 @@ compat_arguments:
 # 加白 API 必须直连，确保服务端看到的是本机真实出口 IP 而不是代理出口
 rules:
   - ip_cidr:
+      match: 43.142.1.200/32
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
       match: 124.221.69.228/32
       policy: DIRECT
       no_resolve: true

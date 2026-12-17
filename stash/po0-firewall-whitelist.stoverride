@@ -7,6 +7,7 @@ category: po0
 icon: https://po0fw.uuuz.de/icons/po0fw.png
 
 rules:
+  - IP-CIDR,43.142.1.200/32,DIRECT,no-resolve
   - IP-CIDR,124.221.69.228/32,DIRECT,no-resolve
 
 http:

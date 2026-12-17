@@ -72,6 +72,14 @@ case "$mode" in
     code="200"
     body='{"enabled":false,"currentIp":"203.0.113.0/24","limit":5,"whitelist":[]}'
     ;;
+  primary_down)
+    case "$url" in
+      https://43.142.1.200/*)
+        printf 'curl: (7) Failed to connect to 43.142.1.200 port 443\n'
+        exit 7
+        ;;
+    esac
+    ;;
 esac
 
 printf '%s' "$body"
@@ -104,14 +112,14 @@ run_po0fw() {
 reset_state
 add_output=$(run_po0fw 'pgnfw_ci_dummy@0')
 printf '%s\n' "$add_output" | grep -F '✅ 出口 203.0.113.0/24 已在白名单 (槽位 0)' >/dev/null
-grep -F 'POST https://124.221.69.228/api/firewall/pgnfw_ci_dummy/add?slot=0' "$TEST_TMP/state/requests.log" >/dev/null
+grep -F 'POST https://43.142.1.200/api/firewall/pgnfw_ci_dummy/add?slot=0' "$TEST_TMP/state/requests.log" >/dev/null
 
 reset_state
 status_output=$(run_po0fw status 'pgnfw_ci_dummy@0')
 printf '%s\n' "$status_output" | grep -F '当前出口 203.0.113.0/24' >/dev/null
 printf '%s\n' "$status_output" | grep -F '固定槽位 0，不淘汰' >/dev/null
 printf '%s\n' "$status_output" | grep -F '✅ 当前出口已在白名单' >/dev/null
-grep -F 'GET https://124.221.69.228/api/firewall/pgnfw_ci_dummy' "$TEST_TMP/state/requests.log" >/dev/null
+grep -F 'GET https://43.142.1.200/api/firewall/pgnfw_ci_dummy' "$TEST_TMP/state/requests.log" >/dev/null
 if grep -F '/add' "$TEST_TMP/state/requests.log" >/dev/null 2>&1; then
   echo "FAIL: status mode must never call /add" >&2
   exit 1
@@ -124,6 +132,18 @@ printf '%s\n' "$rev_output" | grep -F '✅ 出口 203.0.113.42 已在白名单 (
 rev_status=$(PO0FW_TEST_SCENARIO=reversed_unescaped run_po0fw status 'pgnfw_rev')
 printf '%s\n' "$rev_status" | grep -F -- '-> 203.0.113.0/24  (固定槽位 2，不淘汰)' >/dev/null
 printf '%s\n' "$rev_status" | grep -F '198.51.100.0/24  (普通，参与 FIFO 淘汰)' >/dev/null
+
+# 2b. 主端点连不上时切到备用端点，并在后续 token 中继续使用备用端点
+reset_state
+fo_output=$(PO0FW_TEST_SCENARIO=primary_down run_po0fw 'pgnfw_fo1,pgnfw_fo2')
+printf '%s\n' "$fo_output" | grep -F '#1 pgnfw_fo1… ✅' >/dev/null
+printf '%s\n' "$fo_output" | grep -F '#2 pgnfw_fo2… ✅' >/dev/null
+printf 'POST https://43.142.1.200/api/firewall/pgnfw_fo1/add\nPOST https://124.221.69.228/api/firewall/pgnfw_fo1/add\nPOST https://124.221.69.228/api/firewall/pgnfw_fo2/add\n' | cmp -s - "$TEST_TMP/state/requests.log"
+
+# 2c. 显式 PO0FW_API 只使用该端点
+reset_state
+PO0FW_API="https://192.0.2.10/api/firewall" run_po0fw 'pgnfw_custom' >/dev/null
+[ "$(cat "$TEST_TMP/state/requests.log")" = "POST https://192.0.2.10/api/firewall/pgnfw_custom/add" ]
 
 # 3. 瞬时裸 400 "Error" 自动重试自愈
 reset_state
@@ -224,7 +244,7 @@ HOME="$FAKE_HOME" \
 grep -F 'PO0FW_TOKENS="pgnfw_macos_user@00"' "$FAKE_HOME/.config/po0fw/po0fw.conf" >/dev/null
 grep -F "$FAKE_HOME/.local/bin/po0fw" "$TEST_TMP/crontab.txt" >/dev/null
 # 验证 @00 前导零已规范化为 ?slot=0
-grep -F 'POST https://124.221.69.228/api/firewall/pgnfw_macos_user/add?slot=0' "$TEST_TMP/state/requests.log" >/dev/null
+grep -F 'POST https://43.142.1.200/api/firewall/pgnfw_macos_user/add?slot=0' "$TEST_TMP/state/requests.log" >/dev/null
 
 # 验证 po0fw uninstall 能干净移除配置、crontab 条目与已安装副本，同时保留源码仓库内的 po0fw.sh
 HOME="$FAKE_HOME" \

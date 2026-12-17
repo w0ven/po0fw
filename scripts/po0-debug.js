@@ -65,10 +65,10 @@ var body =
 
 sendNotice(title, "", body);
 
-var probeOpts = { url: "https://124.221.69.228/api/firewall/ping_test/add", body: "" };
+var probeOpts = { url: "https://43.142.1.200/api/firewall/ping_test/add", body: "" };
 if (probeTimeout !== null) probeOpts.timeout = probeTimeout;
 
-// 再测一次真实出网（走模块里的 DIRECT 规则；预期返回 HTTP 400 即证明直连链路畅通）
+// 再测一次真实出网（走模块里的 DIRECT 规则；收到任意 HTTP 状态码即证明直连链路畅通）
 if (isQX) {
   probeOpts.method = "POST";
   $task.fetch(probeOpts).then(

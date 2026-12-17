@@ -157,6 +157,29 @@ function runSharedClient({
   assert.match(srRes.done.title, /📶/);
   assert.equal(srRes.notifications.length, 1);
 
+  // 主端点网络失败时，重试切到备用端点
+  const foRes = await runSharedClient({
+    envType: "surge",
+    argument: "tokens=pgnfw_fo1",
+    responder: (opts) =>
+      opts.url.startsWith("https://43.142.1.200/")
+        ? { netError: "The request timed out." }
+        : {
+            status: 200,
+            body: JSON.stringify({
+              enabled: true,
+              currentIp: "203.0.113.0/24",
+              limit: 5,
+              whitelist: [{ ip: "203.0.113.0/24", slot: null }],
+            }),
+          },
+  });
+  assert.deepEqual(
+    foRes.requests.map((r) => r.url),
+    ["https://43.142.1.200/api/firewall/pgnfw_fo1/add", "https://124.221.69.228/api/firewall/pgnfw_fo1/add"]
+  );
+  assert.equal(foRes.done.icon, "checkmark.shield");
+
   // 相同状态第二次运行应保持安静（不弹重复通知）
   const srRes2 = await runSharedClient({
     envType: "shadowrocket",
@@ -316,6 +339,31 @@ function runSharedClient({
       }))
     );
     assert.equal(notices.length, 1);
+
+    // 主端点网络失败时，重试切到备用端点
+    const egUrls = [];
+    notices.length = 0;
+    await egernMain(
+      makeCtx("pgnfw_egfo", async (url) => {
+        egUrls.push(url);
+        if (url.startsWith("https://43.142.1.200/")) throw new Error("The request timed out.");
+        return {
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              enabled: true,
+              currentIp: "203.0.113.0/24",
+              limit: 5,
+              whitelist: [{ ip: "203.0.113.0/24", slot: null }],
+            }),
+        };
+      })
+    );
+    assert.deepEqual(egUrls, [
+      "https://43.142.1.200/api/firewall/pgnfw_egfo/add",
+      "https://124.221.69.228/api/firewall/pgnfw_egfo/add",
+    ]);
+    assert.match(notices[0].subtitle, /po0 加白 1\/1/);
   } finally {
     fs.rmSync(tmpEgern, { force: true });
   }
@@ -427,7 +475,7 @@ function runSharedClient({
   assert.equal(cmdSpans[0].textContent, "pgnfw_homeA@0,pgnfw_officeB");
   assert.equal(
     els["android-urls"].textContent,
-    "https://124.221.69.228/api/firewall/pgnfw_homeA/add?slot=0\nhttps://124.221.69.228/api/firewall/pgnfw_officeB/add"
+    "https://43.142.1.200/api/firewall/pgnfw_homeA/add?slot=0\nhttps://43.142.1.200/api/firewall/pgnfw_officeB/add"
   );
   assert.equal(els["android-multi-hint"].style.display, "block");
   assert.ok(els.tokState.classList.set.has("ok"));

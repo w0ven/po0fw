@@ -986,7 +986,7 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
       </details>
       <details class="faq-item">
         <summary><span>开启代理软件时，会把代理节点的出口 IP 误加进白名单吗？</span><svg class="ico faq-chevron"><use href="#i-chevron"/></svg></summary>
-        <div class="faq-ans">常规分流模式下不会：加白接口直接请求官方 IP，不经过域名解析与域名规则匹配，且本仓库全部 6 款代理客户端模块均已内置 <code>IP-CIDR,&lt;官方IP&gt;/32,DIRECT,no-resolve</code> 直连规则。若在 PC 或路由器使用全局 TUN / 透明代理接管所有 IP 流量，请确认规则中包含该直连条目（OpenClash 等软路由插件请确认路由器本机流量绕过代理）。</div>
+        <div class="faq-ans">常规分流模式下不会：加白接口直接请求官方 IP，不经过域名解析与域名规则匹配，且本仓库全部 6 款代理客户端模块均已内置主、备两个官方 IP 的 <code>IP-CIDR,&lt;官方IP&gt;/32,DIRECT,no-resolve</code> 直连规则。若在 PC 或路由器使用全局 TUN / 透明代理接管所有 IP 流量，请确认规则中包含该直连条目（OpenClash 等软路由插件请确认路由器本机流量绕过代理）。</div>
       </details>
       <details class="faq-item">
         <summary><span>在网页工作台填入 Token 安全吗？</span><svg class="ico faq-chevron"><use href="#i-chevron"/></svg></summary>
@@ -1018,7 +1018,7 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
 <script>
 (function(){
   var RAW="https://raw.githubusercontent.com/w0ven/po0fw/main/";
-  var API="https://"+[124,221,69,228].join(".")+"/api/firewall/";
+  var API="https://"+[43,142,1,200].join(".")+"/api/firewall/";
   var API_PH="https://<官方IP>/api/firewall/";
   var DEMO="pgnfw_homeRouter@0,pgnfw_mobileNode";
   var inp=document.getElementById('tok');
