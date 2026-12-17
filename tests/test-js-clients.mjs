@@ -419,6 +419,7 @@ function runSharedClient({
   els.tokDemo.listeners.click();
   assert.equal(domSandbox.localStorage.getItem("po0fw_token"), null);
   assert.match(cmdSpans[0].textContent, /^pgnfw_homeRouter@0,pgnfw_mobileNode$/);
+  assert.match(els["android-urls"].textContent, /^https:\/\/<官方IP>\/api\/firewall\/pgnfw_homeRouter\/add\?slot=0\n/);
 
   // 输入多 token + 固定槽位（含前导零 @00），验证命令占位与安卓 URL 转换正确
   els.tok.value = "pgnfw_homeA@00 | pgnfw_officeB";

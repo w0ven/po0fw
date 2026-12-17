@@ -4,7 +4,7 @@
 
 > 提示：你也可以在 [<https://po0fw.uuuz.de/>](https://po0fw.uuuz.de/) 粘贴 token，自动生成带槽位或多台机器的完整请求地址。
 
-加白请求（把 token 换成你自己的）：
+加白请求（完整地址从 po0 控制台防火墙卡片「复制添加脚本」里复制，或在上面的页面粘贴 token 生成）：
 
 ```
 POST https://<官方IP>/api/firewall/pgnfw_你的token/add

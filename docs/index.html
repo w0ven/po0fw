@@ -616,7 +616,7 @@ footer a{color:var(--ink-2);font-weight:500}
     <div class="inspector" aria-label="白名单状态实时监控示意">
       <div class="ins-head">
         <div class="ins-dots"><span></span><span></span><span></span></div>
-        <div class="ins-ep"><i></i>&lt;官方IP&gt; · DIRECT TLS 1.3</div>
+        <div class="ins-ep"><i></i>po0 官方 IP · DIRECT TLS 1.3</div>
       </div>
       <div class="ins-body">
         <div class="ins-summary">
@@ -846,7 +846,7 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
               <span class="step-num">1</span>
               <div class="step-main">
                 <h3>选择你的代理客户端，一键导入模块</h3>
-                <p class="step-desc">全系模块均内置 <code>&lt;官方IP&gt;/32</code> 直连规则、切网即时触发与每 10 分钟定时巡检。静态模块不经服务端注入私有凭证，导入后将 Token 填入客户端参数即可：</p>
+                <p class="step-desc">全系模块均内置官方 IP 直连规则、切网即时触发与每 10 分钟定时巡检。静态模块不经服务端注入私有凭证，导入后将 Token 填入客户端参数即可：</p>
 
                 <div class="ios-tokbar" id="iosTokBar">
                   <span class="ios-tokbar-label"><svg class="ico"><use href="#i-key"/></svg>Token 参数已就绪，导入模块后点击复制粘贴：</span>
@@ -986,7 +986,7 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
       </details>
       <details class="faq-item">
         <summary><span>开启代理软件时，会把代理节点的出口 IP 误加进白名单吗？</span><svg class="ico faq-chevron"><use href="#i-chevron"/></svg></summary>
-        <div class="faq-ans">常规分流模式下不会：加白接口直接请求官方 IP <code>&lt;官方IP&gt;</code>，不经过域名解析与域名规则匹配，且本仓库全部 6 款代理客户端模块均已内置 <code>IP-CIDR,&lt;官方IP&gt;/32,DIRECT,no-resolve</code> 直连规则。若在 PC 或路由器使用全局 TUN / 透明代理接管所有 IP 流量，请确认规则中包含该直连条目（OpenClash 等软路由插件请确认路由器本机流量绕过代理）。</div>
+        <div class="faq-ans">常规分流模式下不会：加白接口直接请求官方 IP，不经过域名解析与域名规则匹配，且本仓库全部 6 款代理客户端模块均已内置 <code>IP-CIDR,&lt;官方IP&gt;/32,DIRECT,no-resolve</code> 直连规则。若在 PC 或路由器使用全局 TUN / 透明代理接管所有 IP 流量，请确认规则中包含该直连条目（OpenClash 等软路由插件请确认路由器本机流量绕过代理）。</div>
       </details>
       <details class="faq-item">
         <summary><span>在网页工作台填入 Token 安全吗？</span><svg class="ico faq-chevron"><use href="#i-chevron"/></svg></summary>
@@ -1018,7 +1018,8 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
 <script>
 (function(){
   var RAW="https://raw.githubusercontent.com/w0ven/po0fw/main/";
-  var API="https://&lt;官方IP&gt;/api/firewall/";
+  var API="https://"+[124,221,69,228].join(".")+"/api/firewall/";
+  var API_PH="https://<官方IP>/api/firewall/";
   var DEMO="pgnfw_homeRouter@0,pgnfw_mobileNode";
   var inp=document.getElementById('tok');
   var st=document.getElementById('tokState'),stText=document.getElementById('tokStateText');
@@ -1055,10 +1056,10 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
     return{ok:true,items:items};
   }
 
-  function renderAndroidUrls(parsed){
+  function renderAndroidUrls(parsed,base){
     androidPre.textContent="";
     if(!parsed.ok){
-      androidPre.appendChild(document.createTextNode(API));
+      androidPre.appendChild(document.createTextNode(API_PH));
       var sp=document.createElement('span');
       sp.className='tk';
       sp.textContent=PH;
@@ -1069,7 +1070,7 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
     }
     parsed.items.forEach(function(it,idx){
       if(idx>0)androidPre.appendChild(document.createTextNode('\n'));
-      androidPre.appendChild(document.createTextNode(API));
+      androidPre.appendChild(document.createTextNode(base));
       var sp=document.createElement('span');
       sp.className='tk';
       sp.textContent=it.token;
@@ -1094,8 +1095,8 @@ powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "<span class="tk" data-t>
       currentComma=p.items.map(function(x){return x.raw}).join(',');
       currentPipe=p.items.map(function(x){return x.raw}).join('|');
       document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=currentComma});
-      renderAndroidUrls(p);
       var isDemo=(currentComma===DEMO);
+      renderAndroidUrls(p,isDemo?API_PH:API);
       stText.textContent=isDemo
         ?'正在预览多机器 + 固定槽位示例（请替换为你自己的真实 Token）'
         :(p.items.length>1?('已就绪 · '+p.items.length+' 台机器配置已同步至下方所有平台命令'):'已就绪 · Token 已同步至下方所有平台命令');
